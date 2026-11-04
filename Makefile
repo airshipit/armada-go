@@ -84,6 +84,10 @@ help: ## Display this help.
 build: ## Build manager binary.
 	go build -o bin/armada-go main.go
 
+.PHONY: test
+test: ## Run unit tests, including the check that crd.yaml matches the armada-operator CRD.
+	go test ./...
+
 .PHONY: run
 run: ## Run a controller from your host.
 	go run main.go

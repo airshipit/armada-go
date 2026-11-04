@@ -1,0 +1,77 @@
+# Example armada/Chart/v1 document using post-renderers and Helm release options.
+# See the armada-operator README for the meaning of each field.
+---
+schema: armada/Manifest/v1
+metadata:
+  schema: metadata/Document/v1
+  name: example-manifest
+data:
+  release_prefix: example
+  chart_groups:
+    - example-group
+---
+schema: armada/ChartGroup/v1
+metadata:
+  schema: metadata/Document/v1
+  name: example-group
+data:
+  description: Example group
+  sequenced: true
+  chart_group:
+    - keystone
+---
+schema: armada/Chart/v1
+metadata:
+  schema: metadata/Document/v1
+  name: keystone
+data:
+  chart_name: keystone
+  release: keystone
+  namespace: openstack
+  source:
+    type: tar
+    location: https://example.com/charts/keystone-0.1.0.tgz
+    subpath: keystone
+  values: {}
+  wait:
+    timeout: 900
+  upgrade:
+    max_history: 0
+    cleanup_on_fail: true
+    pre:
+      delete:
+        - type: job
+          labels:
+            application: keystone
+  server_side_apply: false
+  force_conflicts: false
+  take_ownership: true
+  disable_hooks: false
+  release_labels:
+    site: example
+  post_render_strategy: separate
+  post_renderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              labelSelector: application=keystone,component=api
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: not-used
+              spec:
+                template:
+                  spec:
+                    tolerations:
+                      - key: node-role.kubernetes.io/control-plane
+                        operator: Exists
+                        effect: NoSchedule
+          - target:
+              kind: Deployment
+              name: keystone-api
+            patch: |
+              - op: replace
+                path: /spec/replicas
+                value: 3
